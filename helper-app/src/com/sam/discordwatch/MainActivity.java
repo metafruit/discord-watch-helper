@@ -9,6 +9,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.util.TypedValue;
 import android.view.Gravity;
+import android.view.Surface;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -20,6 +21,16 @@ import java.util.Locale;
 public class MainActivity extends Activity {
 
     private TextView mStatusView;
+    private TextView mRotationToggleBtn;
+    private TextView[] mRotPresetBtns;
+    private static final int[] ROT_VALUES = {
+            Surface.ROTATION_0,
+            Surface.ROTATION_270,
+            Surface.ROTATION_180,
+            Surface.ROTATION_90
+    };
+    private static final String[] ROT_LABELS = {"0\u00B0", "90\u00B0R", "180\u00B0", "90\u00B0L"};
+
     private TextView mDpiValueView;
     private TextView mZoomValueView;
     private TextView mAutoToggleBtn;
@@ -85,6 +96,37 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(38));
         openLp.bottomMargin = dp(10);
         root.addView(openBtn, openLp);
+
+        // Watch Rotation (Inside-Wrist 90 deg toggle + 4-angle presets)
+        root.addView(makeSectionLabel("Watch Rotation (Inside Wrist)"));
+        mRotationToggleBtn = makeButton("90\u00B0 Right: ON", "#245C36", 12f);
+        mRotationToggleBtn.setOnClickListener(v -> {
+            int cur = RotationController.getCurrentRotation(this);
+            int next = (cur == Surface.ROTATION_0) ? Surface.ROTATION_270 : Surface.ROTATION_0;
+            applyWatchRotation(next);
+        });
+        LinearLayout.LayoutParams rotToggleLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
+        rotToggleLp.bottomMargin = dp(5);
+        root.addView(mRotationToggleBtn, rotToggleLp);
+
+        LinearLayout rotRow = new LinearLayout(this);
+        rotRow.setOrientation(LinearLayout.HORIZONTAL);
+        rotRow.setGravity(Gravity.CENTER);
+        mRotPresetBtns = new TextView[ROT_VALUES.length];
+        for (int i = 0; i < ROT_VALUES.length; i++) {
+            final int rotVal = ROT_VALUES[i];
+            TextView btn = makeButton(ROT_LABELS[i], "#2B2D31", 11f);
+            btn.setOnClickListener(v -> applyWatchRotation(rotVal));
+            LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(0, dp(30), 1f);
+            blp.setMargins(dp(2), 0, dp(2), 0);
+            rotRow.addView(btn, blp);
+            mRotPresetBtns[i] = btn;
+        }
+        LinearLayout.LayoutParams rotRowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rotRowLp.bottomMargin = dp(10);
+        root.addView(rotRow, rotRowLp);
 
         // Discord DPI adjuster
         root.addView(makeSectionLabel("Discord DPI (Native: 340)"));
@@ -243,6 +285,22 @@ public class MainActivity extends Activity {
             });
         }
 
+        int curRot = RotationController.getCurrentRotation(this);
+        if (curRot == Surface.ROTATION_0) {
+            mRotationToggleBtn.setText("Rotate 90\u00B0 Right (Inside Wrist)");
+            mRotationToggleBtn.setBackground(pillBg("#2B2D31", 17f));
+        } else {
+            mRotationToggleBtn.setText(
+                    RotationController.describeRotation(curRot) + " (Tap for 0\u00B0)");
+            mRotationToggleBtn.setBackground(pillBg("#245C36", 17f));
+        }
+        if (mRotPresetBtns != null) {
+            for (int i = 0; i < ROT_VALUES.length; i++) {
+                boolean active = (curRot == ROT_VALUES[i]);
+                mRotPresetBtns[i].setBackground(pillBg(active ? "#5865F2" : "#2B2D31", 15f));
+            }
+        }
+
         mDpiValueView.setText(String.valueOf(Prefs.getDiscordDpi(this)));
         mZoomValueView.setText(String.format(Locale.US, "%.1f\u00D7", Prefs.getZoomScale(this)));
 
@@ -269,6 +327,19 @@ public class MainActivity extends Activity {
         Intent i = new Intent(DiscordWatchService.ACTION_REFRESH_PREFS);
         i.setPackage(getPackageName());
         sendBroadcast(i);
+    }
+
+    private void applyWatchRotation(int targetRot) {
+        if (!RotationController.canWriteSettings(this)) {
+            Toast.makeText(this, "Allow Modify System Settings", Toast.LENGTH_SHORT).show();
+            RotationController.requestWriteSettingsPermission(this);
+            return;
+        }
+        boolean ok = RotationController.setRotation(this, targetRot);
+        if (!ok) {
+            Toast.makeText(this, "Rotation update failed", Toast.LENGTH_SHORT).show();
+        }
+        refreshState();
     }
 
     private void launchDiscord() {

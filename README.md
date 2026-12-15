@@ -28,6 +28,10 @@ Once Phoenix solves performance, only **two form-factor problems** remain on a r
   * **8-direction jump pad:** Or tap **`✥`** once for a centered `↖ ↑ ↗ / ← ✕ → / ↙ ↓ ↘` corner pad (plus a **Move `✥` Edge** button to park the pill on the Top, Right, Bottom, or Left bezel). Two-finger dragging also pans freely while zoomed.
   * **Pinned `1×` reset:** Automatically counter-scales the **`1×`** reset pill against fullscreen magnification transforms so it stays pinned at the exact same physical bezel spot for a single-tap return to normal `1×` view.
 
+### 3. On-Watch 90° Wrist Rotation Toggle (Inside-Wrist Wear)
+* **The problem:** Wear OS / Samsung One UI Watch settings only allow `0°` or `180°` screen orientation—not `90°` for wearing the watch rotated on the inside of your wrist.
+* **The fix:** Includes a one-tap **90° Right (Inside Wrist) ↔ 0°** toggle plus `[ 0° ] [ 90°R ] [ 180° ] [ 90°L ]` angle buttons directly inside **Discord Helper**, allowing you to switch orientations on your wrist anytime without a computer (paired with a one-time `adb shell wm fixed-to-user-rotation enabled`).
+
 ---
 
 ## Practical Notes for Sideloading Discord Phoenix on Wear OS
@@ -57,8 +61,10 @@ WATCH="<watch-ip>:<port>"
 # Install (--bypass-low-target-sdk-block allows targetSdk 27 access to WindowManager density APIs on Android 14+)
 adb -s "$WATCH" install -r --bypass-low-target-sdk-block helper-app/discord-watch-helper.apk
 
-# Grant permission to toggle display density locally without ADB/root
+# Grant permission to toggle display density & system rotation locally without ADB/root
 adb -s "$WATCH" shell pm grant com.sam.discordwatch android.permission.WRITE_SECURE_SETTINGS
+adb -s "$WATCH" shell appops set com.sam.discordwatch WRITE_SETTINGS allow
+adb -s "$WATCH" shell wm fixed-to-user-rotation enabled
 
 # Enable the Accessibility Service
 adb -s "$WATCH" shell settings put secure enabled_accessibility_services \
