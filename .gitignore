@@ -1,0 +1,18 @@
+# Sideloaded / downloaded APK bundles
+*.apk
+*.apkm
+*.apks
+*.xapk
+*.idsig
+extracted_apks/
+
+# Keystores & signing secrets
+*.keystore
+*.jks
+
+# Build outputs
+helper-app/build/
+build/
+
+# OS files
+.DS_Store

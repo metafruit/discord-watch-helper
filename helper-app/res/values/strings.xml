@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Discord Helper</string>
+    <string name="service_name">Discord Auto-DPI &amp; Corner Mover</string>
+    <string name="service_desc">Automatically lowers DPI while Discord is open, restores watch DPI on exit, and adds a corner pan overlay for round watch screens.</string>
+</resources>
