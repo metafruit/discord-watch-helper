@@ -34,6 +34,34 @@ public final class RotationController {
         }
     }
 
+    public static boolean isAutoRotateEnabled(Context ctx) {
+        try {
+            return Settings.System.getInt(
+                    ctx.getContentResolver(),
+                    Settings.System.ACCELEROMETER_ROTATION,
+                    0) == 1;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    public static boolean setAutoRotate(Context ctx, boolean enabled) {
+        if (!canWriteSettings(ctx)) {
+            return false;
+        }
+        try {
+            boolean ok = Settings.System.putInt(
+                    ctx.getContentResolver(),
+                    Settings.System.ACCELEROMETER_ROTATION,
+                    enabled ? 1 : 0);
+            Log.i(TAG, "Set watch accelerometer_rotation=" + (enabled ? 1 : 0) + " ok=" + ok);
+            return ok;
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to set auto-rotate", t);
+            return false;
+        }
+    }
+
     public static int getCurrentRotation(Context ctx) {
         try {
             return Settings.System.getInt(

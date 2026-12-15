@@ -97,13 +97,18 @@ public class MainActivity extends Activity {
         openLp.bottomMargin = dp(10);
         root.addView(openBtn, openLp);
 
-        // Watch Rotation (Inside-Wrist 90 deg toggle + 4-angle presets)
-        root.addView(makeSectionLabel("Watch Rotation (Inside Wrist)"));
-        mRotationToggleBtn = makeButton("90\u00B0 Right: ON", "#245C36", 12f);
+        // Watch Rotation (Auto-Rotate toggle + 4-angle manual lock presets)
+        root.addView(makeSectionLabel("Watch Rotation"));
+        mRotationToggleBtn = makeButton("Auto-Rotate: ON", "#245C36", 12f);
         mRotationToggleBtn.setOnClickListener(v -> {
-            int cur = RotationController.getCurrentRotation(this);
-            int next = (cur == Surface.ROTATION_0) ? Surface.ROTATION_90 : Surface.ROTATION_0;
-            applyWatchRotation(next);
+            if (!RotationController.canWriteSettings(this)) {
+                Toast.makeText(this, "Allow Modify System Settings", Toast.LENGTH_SHORT).show();
+                RotationController.requestWriteSettingsPermission(this);
+                return;
+            }
+            boolean autoNow = RotationController.isAutoRotateEnabled(this);
+            RotationController.setAutoRotate(this, !autoNow);
+            refreshState();
         });
         LinearLayout.LayoutParams rotToggleLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
@@ -285,18 +290,19 @@ public class MainActivity extends Activity {
             });
         }
 
+        boolean autoRot = RotationController.isAutoRotateEnabled(this);
         int curRot = RotationController.getCurrentRotation(this);
-        if (curRot == Surface.ROTATION_0) {
-            mRotationToggleBtn.setText("Rotate 90\u00B0 Right (Inside Wrist)");
-            mRotationToggleBtn.setBackground(pillBg("#2B2D31", 17f));
+        if (autoRot) {
+            mRotationToggleBtn.setText("Auto-Rotate: ON");
+            mRotationToggleBtn.setBackground(pillBg("#245C36", 17f));
         } else {
             mRotationToggleBtn.setText(
-                    RotationController.describeRotation(curRot) + " (Tap for 0\u00B0)");
-            mRotationToggleBtn.setBackground(pillBg("#245C36", 17f));
+                    "Locked " + RotationController.describeRotation(curRot) + " (Tap Auto)");
+            mRotationToggleBtn.setBackground(pillBg("#2B2D31", 17f));
         }
         if (mRotPresetBtns != null) {
             for (int i = 0; i < ROT_VALUES.length; i++) {
-                boolean active = (curRot == ROT_VALUES[i]);
+                boolean active = (!autoRot && curRot == ROT_VALUES[i]);
                 mRotPresetBtns[i].setBackground(pillBg(active ? "#5865F2" : "#2B2D31", 15f));
             }
         }
