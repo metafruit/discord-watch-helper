@@ -25,9 +25,9 @@ public class MainActivity extends Activity {
     private TextView[] mRotPresetBtns;
     private static final int[] ROT_VALUES = {
             Surface.ROTATION_0,
-            Surface.ROTATION_270,
+            Surface.ROTATION_90,
             Surface.ROTATION_180,
-            Surface.ROTATION_90
+            Surface.ROTATION_270
     };
     private static final String[] ROT_LABELS = {"0\u00B0", "90\u00B0R", "180\u00B0", "90\u00B0L"};
 
@@ -102,7 +102,7 @@ public class MainActivity extends Activity {
         mRotationToggleBtn = makeButton("90\u00B0 Right: ON", "#245C36", 12f);
         mRotationToggleBtn.setOnClickListener(v -> {
             int cur = RotationController.getCurrentRotation(this);
-            int next = (cur == Surface.ROTATION_0) ? Surface.ROTATION_270 : Surface.ROTATION_0;
+            int next = (cur == Surface.ROTATION_0) ? Surface.ROTATION_90 : Surface.ROTATION_0;
             applyWatchRotation(next);
         });
         LinearLayout.LayoutParams rotToggleLp = new LinearLayout.LayoutParams(

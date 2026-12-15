@@ -63,9 +63,9 @@ public final class RotationController {
 
     public static String describeRotation(int rot) {
         switch (rot) {
-            case Surface.ROTATION_270:
-                return "90\u00B0 Right";
             case Surface.ROTATION_90:
+                return "90\u00B0 Right";
+            case Surface.ROTATION_270:
                 return "90\u00B0 Left";
             case Surface.ROTATION_180:
                 return "180\u00B0";
