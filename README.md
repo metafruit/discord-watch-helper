@@ -25,7 +25,8 @@ Once Phoenix solves performance, only **two form-factor problems** remain on a r
 * **The problem:** Even at lower DPI, a rectangular app rendered on a circular OLED watch screen has all four corners physically cut off by the round bezel—hiding Discord's server drawer / back button, top-right search & call controls, bottom-left `+` attachment button, Send button, and User Settings cog.
 * **The fix:** Displays a small, physical-pixel-sized **`✥`** edge pill *only* while Discord is open:
   * **Quick flick:** Swipe **`✥`** toward any corner or edge (`↖`, `↗`, `↙`, `↘`) to pan and zoom that hidden corner out from behind the round bezel into the center of your watch face, with native Android touch coordinate remapping (similar to panning around a page in a smartwatch web browser).
-  * **8-direction jump pad:** Or tap **`✥`** once for a centered `↖ ↑ ↗ / ← ✕ → / ↙ ↓ ↘` corner pad (plus a **Move `✥` Edge** button to park the pill on the Top, Right, Bottom, or Left bezel). Two-finger dragging also pans freely while zoomed.
+  * **9-point jump pad:** Or tap **`✥`** once for a centered `↖ ↑ ↗ / ← ◎ → / ↙ ↓ ↘` zoom pad—where **`◎`** zooms straight into the center of the screen, **Move `✥` Edge** cycles the floating button between Top/Right/Bottom/Left bezels, and tapping the floating button again (`✕`) closes the popup. Two-finger dragging also pans freely while zoomed.
+  * **Long-press shortcut to settings:** Long-pressing the floating **`✥`** button from inside Discord immediately restores stock watch DPI/zoom and jumps back to **Discord Helper's** menu so you can tweak DPI, zoom, or wrist rotation and jump right back in.
   * **Pinned `1×` reset:** Automatically counter-scales the **`1×`** reset pill against fullscreen magnification transforms so it stays pinned at the exact same physical bezel spot for a single-tap return to normal `1×` view.
 
 ### 3. On-Watch Auto-Rotate & 90° Wrist Lock Controls

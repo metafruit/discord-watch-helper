@@ -18,8 +18,10 @@ import android.util.Log;
 import android.util.TypedValue;
 import android.view.Display;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
 import android.view.View;
+import android.view.ViewConfiguration;
 import android.view.WindowManager;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -206,8 +208,7 @@ public class DiscordWatchService extends AccessibilityService {
     private boolean isIgnoredTransientPackage(String pkg) {
         if (pkg == null || pkg.isEmpty()) return true;
         String lower = pkg.toLowerCase();
-        return pkg.equals(getPackageName())
-                || pkg.equals("android")
+        return pkg.equals("android")
                 || pkg.equals("com.android.systemui")
                 || lower.contains("inputmethod")
                 || lower.contains("honeyboard")
@@ -379,26 +380,53 @@ public class DiscordWatchService extends AccessibilityService {
             private float downRawX;
             private float downRawY;
             private boolean swiping;
+            private boolean longPressed;
+
+            private final Runnable longPressRunnable = new Runnable() {
+                @Override
+                public void run() {
+                    if (!swiping) {
+                        longPressed = true;
+                        try {
+                            tv.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
+                        } catch (Throwable ignored) {}
+                        openHelperMenu();
+                    }
+                }
+            };
 
             @Override
             public boolean onTouch(View v, MotionEvent ev) {
+                float effScale = (mIsZoomed && mCurrentScale > 1.05f) ? mCurrentScale : 1.0f;
                 switch (ev.getActionMasked()) {
                     case MotionEvent.ACTION_DOWN:
                         downRawX = ev.getRawX();
                         downRawY = ev.getRawY();
                         swiping = false;
+                        longPressed = false;
+                        mHandler.removeCallbacks(longPressRunnable);
+                        mHandler.postDelayed(
+                                longPressRunnable, ViewConfiguration.getLongPressTimeout());
                         return true;
                     case MotionEvent.ACTION_MOVE:
-                        if (!mIsZoomed) {
-                            float dx = ev.getRawX() - downRawX;
-                            float dy = ev.getRawY() - downRawY;
-                            if (!swiping && Math.hypot(dx, dy) > 22f) {
+                        if (longPressed) {
+                            return true;
+                        }
+                        float physDx = (ev.getRawX() - downRawX) * effScale;
+                        float physDy = (ev.getRawY() - downRawY) * effScale;
+                        if (Math.hypot(physDx, physDy) > 22f) {
+                            mHandler.removeCallbacks(longPressRunnable);
+                            if (!mIsZoomed && !swiping) {
                                 swiping = true;
                                 hidePad();
                             }
                         }
                         return true;
                     case MotionEvent.ACTION_UP:
+                        mHandler.removeCallbacks(longPressRunnable);
+                        if (longPressed) {
+                            return true;
+                        }
                         if (!mIsZoomed && swiping) {
                             // Flick ✥ in any direction to jump straight to that corner/edge!
                             float dx = ev.getRawX() - downRawX;
@@ -413,6 +441,7 @@ public class DiscordWatchService extends AccessibilityService {
                         }
                         return true;
                     case MotionEvent.ACTION_CANCEL:
+                        mHandler.removeCallbacks(longPressRunnable);
                         return true;
                 }
                 return false;
@@ -495,6 +524,14 @@ public class DiscordWatchService extends AccessibilityService {
                     Color.parseColor("#FFFFFFFF"),
                     strokePx,
                     radiusPx));
+        } else if (mPadVisible) {
+            mPillView.setTextSize(TypedValue.COMPLEX_UNIT_PX, 18f);
+            mPillView.setText("\u2715"); // ✕ tap floating button again to close popup
+            mPillView.setBackground(roundedRect(
+                    Color.parseColor("#DD3B3D44"),
+                    Color.parseColor("#FFFFFFFF"),
+                    2,
+                    18f));
         } else {
             mPillView.setTextSize(TypedValue.COMPLEX_UNIT_PX, 19f);
             mPillView.setText("\u2725"); // ✥ four club-spoked asterisk / pan icon
@@ -527,14 +564,26 @@ public class DiscordWatchService extends AccessibilityService {
         }
     }
 
-    // ---------------- 4-Corner / 8-Direction Quick Jump Pad ----------------
+    private void openHelperMenu() {
+        mHandler.removeCallbacks(mExitDebounceRunnable);
+        exitDiscordMode("long-press open helper menu");
+        try {
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+        } catch (Throwable t) {
+            Log.e(TAG, "Failed to open Discord Helper menu", t);
+        }
+    }
+
+    // ---------------- 4-Corner / 9-Point Quick Jump Pad ----------------
 
     private void showPad() {
         if (mPadVisible || mPadContainer != null) return;
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.parseColor("#55000000"));
-        root.setOnClickListener(v -> hidePad());
 
         LinearLayout card = new LinearLayout(this);
         card.setOrientation(LinearLayout.VERTICAL);
@@ -549,12 +598,12 @@ public class DiscordWatchService extends AccessibilityService {
 
         String[][] labels = {
                 {"\u2196", "\u2191", "\u2197"},
-                {"\u2190", "\u2715", "\u2192"},
+                {"\u2190", "\u25CE", "\u2192"},
                 {"\u2199", "\u2193", "\u2198"}
         };
         float[][][] coords = {
                 {{0f, 0f}, {0.5f, 0f}, {1f, 0f}},
-                {{0f, 0.5f}, {-1f, -1f}, {1f, 0.5f}},
+                {{0f, 0.5f}, {0.5f, 0.5f}, {1f, 0.5f}},
                 {{0f, 1f}, {0.5f, 1f}, {1f, 1f}}
         };
 
@@ -566,6 +615,7 @@ public class DiscordWatchService extends AccessibilityService {
                 final String lbl = labels[r][c];
                 final float nx = coords[r][c][0];
                 final float ny = coords[r][c][1];
+                final boolean isCenter = (r == 1 && c == 1);
 
                 TextView btn = new TextView(this);
                 btn.setText(lbl);
@@ -574,20 +624,17 @@ public class DiscordWatchService extends AccessibilityService {
                 btn.setTypeface(Typeface.DEFAULT_BOLD);
                 btn.setTextSize(TypedValue.COMPLEX_UNIT_PX, 24f);
 
-                boolean isClose = (nx < 0f);
                 btn.setBackground(roundedRect(
-                        isClose ? Color.parseColor("#CC3B3D44") : Color.parseColor("#DD5865F2"),
-                        Color.TRANSPARENT,
-                        0,
+                        Color.parseColor("#DD5865F2"),
+                        isCenter ? Color.parseColor("#99FFFFFF") : Color.TRANSPARENT,
+                        isCenter ? 2 : 0,
                         18f));
 
                 LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(66, 56);
                 blp.setMargins(5, 5, 5, 5);
                 btn.setOnClickListener(v -> {
                     hidePad();
-                    if (!isClose) {
-                        panToNormalized(nx, ny, true);
-                    }
+                    panToNormalized(nx, ny, true);
                 });
                 row.addView(btn, blp);
             }
@@ -620,21 +667,20 @@ public class DiscordWatchService extends AccessibilityService {
         root.addView(card, clp);
 
         WindowManager.LayoutParams lp = new WindowManager.LayoutParams(
-                mPhysWidth,
-                mPhysHeight,
+                WindowManager.LayoutParams.WRAP_CONTENT,
+                WindowManager.LayoutParams.WRAP_CONTENT,
                 WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        lp.gravity = Gravity.TOP | Gravity.LEFT;
-        lp.x = 0;
-        lp.y = 0;
+        lp.gravity = Gravity.CENTER;
 
         try {
             mWm.addView(root, lp);
             mPadContainer = root;
             mPadParams = lp;
             mPadVisible = true;
+            updatePillAppearance();
         } catch (Throwable t) {
             Log.e(TAG, "Failed to show corner pad", t);
         }
@@ -648,7 +694,10 @@ public class DiscordWatchService extends AccessibilityService {
             mPadContainer = null;
             mPadParams = null;
         }
-        mPadVisible = false;
+        if (mPadVisible) {
+            mPadVisible = false;
+            updatePillAppearance();
+        }
     }
 
     @Override
