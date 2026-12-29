@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
 
     private TextView mDpiValueView;
     private TextView mZoomValueView;
+    private TextView mUniversalToggleBtn;
     private TextView mAutoToggleBtn;
     private TextView mOverlayToggleBtn;
 
@@ -204,6 +205,17 @@ public class MainActivity extends Activity {
         root.addView(zoomRow, zRowLp);
 
         // Toggles
+        mUniversalToggleBtn = makeButton("Universal (All Apps): OFF", "#2B2D31", 12f);
+        mUniversalToggleBtn.setOnClickListener(v -> {
+            Prefs.setUniversalModeEnabled(this, !Prefs.isUniversalModeEnabled(this));
+            notifyServicePrefsChanged();
+            refreshState();
+        });
+        LinearLayout.LayoutParams t0Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(34));
+        t0Lp.bottomMargin = dp(6);
+        root.addView(mUniversalToggleBtn, t0Lp);
+
         mAutoToggleBtn = makeButton("Auto-DPI: ON", "#2B2D31", 12f);
         mAutoToggleBtn.setOnClickListener(v -> {
             Prefs.setAutoDpiEnabled(this, !Prefs.isAutoDpiEnabled(this));
@@ -309,6 +321,11 @@ public class MainActivity extends Activity {
 
         mDpiValueView.setText(String.valueOf(Prefs.getDiscordDpi(this)));
         mZoomValueView.setText(String.format(Locale.US, "%.1f\u00D7", Prefs.getZoomScale(this)));
+
+        boolean univOn = Prefs.isUniversalModeEnabled(this);
+        mUniversalToggleBtn.setText(
+                univOn ? "Universal (All Apps): ON" : "Universal (Discord Only)");
+        mUniversalToggleBtn.setBackground(pillBg(univOn ? "#245C36" : "#2B2D31", 17f));
 
         boolean autoOn = Prefs.isAutoDpiEnabled(this);
         mAutoToggleBtn.setText(autoOn ? "Auto-DPI: ON" : "Auto-DPI: OFF");

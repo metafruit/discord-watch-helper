@@ -6,6 +6,7 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
+import android.content.pm.ResolveInfo;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
 import android.graphics.Typeface;
@@ -62,7 +63,7 @@ public class DiscordWatchService extends AccessibilityService {
         @Override
         public void run() {
             String topPkg = findTopApplicationPackage();
-            if (DISCORD_PKG.equals(topPkg)) {
+            if (topPkg != null && shouldActivateForPackage(topPkg)) {
                 return;
             }
             exitDiscordMode("debounced top=" + topPkg);
@@ -78,6 +79,7 @@ public class DiscordWatchService extends AccessibilityService {
                 resetZoom(false);
                 hidePad();
             } else if (ACTION_REFRESH_PREFS.equals(action)) {
+                evaluateForeground(null);
                 if (mDiscordActive) {
                     if (Prefs.isAutoDpiEnabled(DiscordWatchService.this)) {
                         DpiController.applyDpi(
@@ -196,13 +198,44 @@ public class DiscordWatchService extends AccessibilityService {
             return;
         }
 
-        if (DISCORD_PKG.equals(topAppPkg)) {
+        if (shouldActivateForPackage(topAppPkg)) {
             mHandler.removeCallbacks(mExitDebounceRunnable);
             enterDiscordMode();
         } else if (mDiscordActive && !isIgnoredTransientPackage(topAppPkg)) {
             mHandler.removeCallbacks(mExitDebounceRunnable);
             mHandler.postDelayed(mExitDebounceRunnable, 280);
         }
+    }
+
+    private boolean shouldActivateForPackage(String pkg) {
+        if (pkg == null || pkg.isEmpty()) return false;
+        if (DISCORD_PKG.equals(pkg)) return true;
+        if (!Prefs.isUniversalModeEnabled(this)) return false;
+        if (pkg.equals(getPackageName())) return false;
+        if (isIgnoredTransientPackage(pkg)) return false;
+        if (isWatchHomeOrSystemLauncher(pkg)) return false;
+        return true;
+    }
+
+    private boolean isWatchHomeOrSystemLauncher(String pkg) {
+        String lower = pkg.toLowerCase();
+        if (pkg.equals("com.samsung.android.wearable.sysui")
+                || pkg.equals("com.google.android.wearable.sysui")
+                || pkg.equals("com.google.android.apps.wearable.systemui")
+                || pkg.equals("com.google.android.wearable.app")
+                || pkg.equals("com.samsung.android.apps.wearable.recent")
+                || lower.contains("watchface")) {
+            return true;
+        }
+        try {
+            Intent home = new Intent(Intent.ACTION_MAIN);
+            home.addCategory(Intent.CATEGORY_HOME);
+            ResolveInfo ri = getPackageManager().resolveActivity(home, 0);
+            if (ri != null && ri.activityInfo != null && pkg.equals(ri.activityInfo.packageName)) {
+                return true;
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     private boolean isIgnoredTransientPackage(String pkg) {

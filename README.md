@@ -33,6 +33,9 @@ Once Phoenix solves performance, only **two form-factor problems** remain on a r
 * **The problem:** Wear OS / Samsung One UI Watch hides hardware auto-rotation and only exposes `0°` or `180°` in Settings—making it awkward to wear the watch at `90°` on the inside of your wrist or switch freely between front-of-wrist and inside-wrist positions.
 * **The fix:** Pairs Android's hidden `wm set-ignore-orientation-request true` + `wm fixed-to-user-rotation enabled_if_no_auto_rotation` flags (which unlock the watch's built-in 0.01 mA hardware orientation sensor across the watch face, tiles, and apps) with an on-watch **`Auto-Rotate: ON / OFF`** toggle plus `[ 0° ] [ 90°R ] [ 180° ] [ 90°L ]` manual lock presets inside **Discord Helper**.
 
+### 4. Universal Mode (Float & Scale Over Any Sideloaded App)
+* Toggle **`Universal (All Apps): ON`** inside **Discord Helper** to activate the floating **`✥`** corner/zoom pad (and Auto-DPI, if enabled) across **any app** you open on your watch—such as sideloaded **YouTube**, browsers, or utilities—while still automatically reverting to native `340` DPI and hiding the overlay whenever you return to your watch face or **Discord Helper's** menu.
+
 ---
 
 ## Practical Notes for Sideloading Discord Phoenix on Wear OS

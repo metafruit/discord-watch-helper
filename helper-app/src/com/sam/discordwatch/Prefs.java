@@ -10,6 +10,7 @@ public final class Prefs {
     private static final String KEY_NATIVE_DPI = "native_dpi";
     private static final String KEY_ZOOM_SCALE = "corner_zoom_scale";
     private static final String KEY_OVERLAY_ENABLED = "corner_overlay_enabled";
+    private static final String KEY_UNIVERSAL_MODE = "universal_all_apps_mode";
     private static final String KEY_PILL_EDGE = "pill_edge"; // 0=top, 1=right, 2=bottom, 3=left
 
     public static final int DEFAULT_DISCORD_DPI = 135;
@@ -64,6 +65,14 @@ public final class Prefs {
 
     public static void setOverlayEnabled(Context ctx, boolean enabled) {
         sp(ctx).edit().putBoolean(KEY_OVERLAY_ENABLED, enabled).apply();
+    }
+
+    public static boolean isUniversalModeEnabled(Context ctx) {
+        return sp(ctx).getBoolean(KEY_UNIVERSAL_MODE, false);
+    }
+
+    public static void setUniversalModeEnabled(Context ctx, boolean enabled) {
+        sp(ctx).edit().putBoolean(KEY_UNIVERSAL_MODE, enabled).apply();
     }
 
     public static int getPillEdge(Context ctx) {
